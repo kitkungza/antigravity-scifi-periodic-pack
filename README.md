@@ -1,6 +1,6 @@
 # Antigravity Sci-Fi + Periodic Table All-in-One Pack (TH/EN)
 
-ชุดปรับแต่ง **Google Antigravity Desktop** แบบครบวงจรในแพ็กเกจเดียว — ติดตั้งครั้งเดียวจบด้วย **`INSTALL.bat`** (ไม่ต้องลง Rust, ไม่แก้ไฟล์ `app.asar` ของแอป, กิน RAM เบื้องหลังเพียง `~0.6 MB` และถอนการติดตั้งคืนค่าเดิมได้ 100%)
+ชุดปรับแต่ง **Google Antigravity Desktop** แบบครบวงจรในแพ็กเกจเดียว — รองรับครบทั้ง **Windows, macOS (Apple Silicon & Intel) และ Linux** (ไม่ต้องลง Rust, ไม่แก้ไฟล์ `app.asar`, กิน RAM เบื้องหลังเพียง `~0.6 MB` และถอนการติดตั้งคืนค่าเดิมได้ 100%)
 
 ---
 
@@ -26,15 +26,26 @@
 
 ---
 
-## วิธีติดตั้งแบบ 1-Click (Windows — ไม่ต้องติดตั้ง Rust)
+## วิธีติดตั้งแบบ 1-Click (รองรับ Windows / macOS / Linux — ไม่ต้องติดตั้ง Rust)
 
-1. ดาวน์โหลดไฟล์ **`antigravity-scifi-periodic-pack-v1.0.0-win64.zip`** จากหน้า [Releases](../../releases/latest)
-2. **แตกไฟล์ `.zip`** ไปไว้ในโฟลเดอร์ที่ต้องการเก็บถาวร (เช่น `C:\AntigravityThemePack\` — อย่าย้ายหรือลบโฟลเดอร์หลังติดตั้ง)
-3. ดับเบิลคลิกไฟล์ **`INSTALL.bat`** รอจนขึ้น `INSTALLATION COMPLETE!`
-4. **ปิด Antigravity ให้สนิท** (คลิกขวาไอคอน Antigravity มุมขวาล่าง System Tray → **Quit**)
-5. **เปิด Antigravity ใหม่** จากชอร์ตคัตบน Desktop / Start Menu / Taskbar — อนิเมชันเปิดแอป + ตารางธาตุจะทำงานทันที!
+ดาวน์โหลดไฟล์ให้ตรงระบบของคุณจากหน้า [Releases](../../releases/latest):
 
-> **หมายเหตุ:** หากสร้างจาก Source Code (Git clone โดยไม่ได้โหลด Release ZIP) ต้องมี Rust (`cargo`) เพื่อคอมไพล์ `agy-theme.exe` ในครั้งแรก ส่วน **Elements Sidecar Plugin** แนะนำ Node.js 22+ (หากไม่มี Node.js ตัวธีม + Boot HUD + ป๊อปอัปตารางธาตุในช่องแชตยังใช้งานได้ 100% เต็มรูปแบบ)
+### Windows (64-bit) — `*-win64.zip`
+1. แตกไฟล์ `.zip` ไปไว้ในโฟลเดอร์ถาวร (เช่น `C:\AntigravityThemePack\`)
+2. ดับเบิลคลิก **`INSTALL.bat`** รอจนขึ้น `INSTALLATION COMPLETE!`
+3. **ปิด Antigravity ให้สนิท** (คลิกขวาไอคอนมุมขวาล่าง System Tray → **Quit**) แล้วเปิดใหม่จาก Desktop / Start Menu / Taskbar
+
+### macOS (Apple Silicon M1–M4: `*-macos-arm64.zip` / Intel: `*-macos-x64.zip`)
+1. แตกไฟล์ `.zip` ไปไว้ในโฟลเดอร์ถาวร (เช่น `~/Applications/AntigravityThemePack/`)
+2. ดับเบิลคลิก **`INSTALL-MAC.command`** *(หรือเปิด Terminal ในโฟลเดอร์นั้นแล้วรัน `./install.sh` — หาก macOS แจ้งเตือนความปลอดภัย ให้คลิกขวา → Open)*
+3. กด **Cmd + Q** ปิด Antigravity ให้สนิท แล้วดับเบิลคลิก **`LAUNCH-ANTIGRAVITY-MAC.command`** เพื่อเปิด Antigravity พร้อมธีม + อนิเมชัน + ตารางธาตุทันที! *(ติดตั้ง LaunchAgent อัตโนมัติ)*
+
+### Linux (x86_64) — `*-linux-x64.tar.gz`
+1. แตกไฟล์: `tar -xzf antigravity-scifi-periodic-pack-*-linux-x64.tar.gz && cd antigravity-scifi-periodic-pack`
+2. รันติดตั้ง: `chmod +x install.sh && ./install.sh` *(ติดตั้ง `systemd --user` service + แพตช์ `.desktop` shortcut + ลง Elements Sidecar ให้อัตโนมัติ)*
+3. ปิด Antigravity แล้วเปิดใหม่จากเมนูแอป (หรือรัน `antigravity --remote-debugging-port=0`)
+
+> **หมายเหตุ:** หากสร้างจาก Source Code (`git clone`) โดยไม่ได้โหลดไฟล์จาก Releases ต้องมี Rust (`cargo`) เพื่อคอมไพล์ครั้งแรก ส่วน **Elements Sidecar Plugin** แนะนำ Node.js 22+ (หากไม่มี Node.js ตัวธีม + Boot HUD + ป๊อปอัปตารางธาตุในช่องแชตยังใช้งานได้ 100% เต็มรูปแบบ)
 
 ---
 
@@ -50,7 +61,11 @@
 
 ## วิธีถอนการติดตั้ง (คืนค่าเดิมสะอาด 100%)
 
-ดับเบิลคลิกไฟล์ **`UNINSTALL.bat`** แล้วปิดเปิด Antigravity ใหม่ — ระบบจะหยุด Daemon, ลบ Auto-start, ถอด Elements Sidecar และคืนหน้าตาเดิมของ Antigravity ทั้งหมด
+- **Windows:** ดับเบิลคลิก **`UNINSTALL.bat`**
+- **macOS:** ดับเบิลคลิก **`UNINSTALL-MAC.command`** (หรือรัน `./uninstall.sh`)
+- **Linux:** รัน `./uninstall.sh`
+
+จากนั้นปิดเปิด Antigravity ใหม่ — ระบบจะหยุด Daemon, ลบ Auto-start (Scheduled Task / LaunchAgent / systemd), ถอด Elements Sidecar และคืนหน้าตาเดิมของ Antigravity ทั้งหมด
 
 ---
 
