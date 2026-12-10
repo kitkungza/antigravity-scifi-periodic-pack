@@ -29,13 +29,13 @@ jobs:
             archive: zip
             exe_ext: .exe
           - label: macos-arm64
-            os: macos-14
+            os: macos-latest
             target: aarch64-apple-darwin
             artifact_suffix: macos-arm64
             archive: zip
             exe_ext: ''
           - label: macos-x64
-            os: macos-14
+            os: macos-latest
             target: x86_64-apple-darwin
             artifact_suffix: macos-x64
             archive: zip
