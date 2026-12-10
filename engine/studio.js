@@ -34,6 +34,11 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
     STORAGE_BOOT_OPERATOR,
     STORAGE_BOOT_UID,
     STORAGE_PERIODIC_PICKER,
+    STORAGE_BGM_ENABLED,
+    STORAGE_BGM_VOL,
+    STORAGE_BGM_TRACK,
+    STORAGE_BGM_LIST,
+    STORAGE_BGM_LOOP,
     CHECK_SVG,
     INPUT_STYLES,
     escapeHtml,
@@ -51,6 +56,8 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
     syncEmptyGreeting,
     playOneShotTaskAudio,
     playRandomTaskVoice,
+    toggleBgmPlayPause,
+    stopBgmAudio,
     mountBootSequence,
     triggerSketchBloomReveal,
   } = ctx;
@@ -310,6 +317,40 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
               <button id="agy-import-apply" type="button" style="padding: 5px 12px; border-radius: 7px; background: ${mainTheme.primary}; color: #090d16; font-weight: 600; font-size: 12px; border: none; cursor: pointer;">Apply JSON</button>
             </div>
           </div>
+        </div>
+
+        <div style="border: 1px solid ${mainTheme.borderColor}; background: ${mainTheme.cardBg || 'rgba(22, 16, 14, 0.72)'}; border-radius: 12px; padding: 14px 20px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div>
+              <div style="font-size: 14px; font-weight: 600; color: #f4f4f5; margin-bottom: 2px;">เพลงพื้นหลัง (Background Music • ไม่บังคับ)</div>
+              <div style="font-size: 12px; color: #a1a1aa;">เลือกไฟล์ .mp3/.wav/.ogg/.m4a/.flac มาเปิดคลอระหว่างใช้งาน หรือปิดไว้ก็ได้ (หรี่เสียงอัตโนมัติตอน Boot)</div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #d4d4d8; cursor: pointer;">
+                <input id="agy-bgm-enabled" type="checkbox" ${st.bgmEnabled ? 'checked' : ''} style="accent-color: ${mainTheme.primary}; cursor: pointer;" />
+                เปิดเพลง
+              </label>
+              <button id="agy-bgm-play-btn" type="button" style="padding: 4px 10px; border-radius: 7px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color: #f4f4f5; font-size: 11.5px; cursor: pointer;">${(st.bgmEnabled && window.__AGY_BGM_AUDIO__ && !window.__AGY_BGM_AUDIO__.paused) ? '⏸ หยุดชั่วคราว' : '▶ เล่น'}</button>
+              <label style="padding: 4px 10px; border-radius: 7px; background: rgba(255,255,255,0.10); border: 1px solid ${mainTheme.borderColor}; color: #f4f4f5; font-size: 11.5px; cursor: pointer; white-space: nowrap;">
+                เลือกไฟล์ MP3
+                <input id="agy-bgm-upload" type="file" multiple accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac" style="display: none;" />
+              </label>
+              <button id="agy-bgm-clear-btn" type="button" style="padding: 4px 9px; border-radius: 7px; background: transparent; border: 1px solid rgba(255,255,255,0.14); color: #a1a1aa; font-size: 11.5px; cursor: pointer;">ปิดเพลง</button>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.07);">
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #a1a1aa; flex: 1; min-width: 180px;">
+              ระดับเสียง
+              <input id="agy-bgm-vol" type="range" min="0" max="100" value="${st.bgmVol}" style="flex: 1; max-width: 180px; cursor: pointer; accent-color: ${mainTheme.primary}; height: 5px;" />
+              <span id="agy-bgm-vol-val" style="min-width: 34px; text-align: right; color: #d4d4d8;">${st.bgmVol}%</span>
+            </label>
+            <div style="display: inline-flex; border-radius: 7px; overflow: hidden; border: 1px solid ${mainTheme.borderColor}; background: rgba(0,0,0,0.3);">
+              <button type="button" class="agy-bgm-loop-btn" data-loop="one" style="padding: 3px 9px; font-size: 11px; border: none; cursor: pointer; background: ${st.bgmLoop !== 'all' ? 'rgba(255,255,255,0.2)' : 'transparent'}; color: ${st.bgmLoop !== 'all' ? '#ffffff' : '#a1a1aa'}; font-weight: ${st.bgmLoop !== 'all' ? '600' : '400'};">วน 1 เพลง</button>
+              <button type="button" class="agy-bgm-loop-btn" data-loop="all" style="padding: 3px 9px; font-size: 11px; border: none; border-left: 1px solid ${mainTheme.borderColor}; cursor: pointer; background: ${st.bgmLoop === 'all' ? 'rgba(255,255,255,0.2)' : 'transparent'}; color: ${st.bgmLoop === 'all' ? '#ffffff' : '#a1a1aa'}; font-weight: ${st.bgmLoop === 'all' ? '600' : '400'};">วนทั้งลิสต์</button>
+            </div>
+            <span id="agy-bgm-status" style="font-size: 11.5px; color: #93c5fd;"></span>
+          </div>
+          <div id="agy-bgm-list" style="display: flex; flex-direction: column; gap: 5px; max-height: 120px; overflow-y: auto;"></div>
         </div>
 
         <div style="border: 1px solid ${mainTheme.borderColor}; background: ${mainTheme.cardBg || 'rgba(22, 16, 14, 0.72)'}; border-radius: 12px; padding: 14px 20px; margin-bottom: 24px; display: flex; flex-direction: column; gap: 10px;">
@@ -852,7 +893,7 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
             throw new Error('Config must be a JSON object');
           }
           const allowed = {};
-          const keys = ['themeName', 'bubbleName', 'inputStyle', 'dimming', 'wpEnabled', 'wpMode', 'customWp', 'customVideo', 'savedImages', 'savedVideos', 'taskVoices', 'taskVoiceEnabled', 'taskVoiceVol', 'customGreetings', 'userAvatar', 'agentAvatar', 'glassBlur', 'avatarSize', 'avatarRadius', 'bootIntro', 'sketchReveal', 'tawaGreeting', 'bootSfxEnabled', 'bootSfxVol', 'bootSfxStyle', 'bootSfxGrit', 'bootSfxReverb', 'bootVoiceVol', 'bootVoiceMode', 'bootVoices', 'bootSfxFiles', 'bootOperatorName', 'bootOperatorUid', 'periodicPicker'];
+          const keys = ['themeName', 'bubbleName', 'inputStyle', 'dimming', 'wpEnabled', 'wpMode', 'customWp', 'customVideo', 'savedImages', 'savedVideos', 'taskVoices', 'taskVoiceEnabled', 'taskVoiceVol', 'customGreetings', 'userAvatar', 'agentAvatar', 'glassBlur', 'avatarSize', 'avatarRadius', 'bootIntro', 'sketchReveal', 'tawaGreeting', 'bootSfxEnabled', 'bootSfxVol', 'bootSfxStyle', 'bootSfxGrit', 'bootSfxReverb', 'bootVoiceVol', 'bootVoiceMode', 'bootVoices', 'bootSfxFiles', 'bootOperatorName', 'bootOperatorUid', 'periodicPicker', 'bgmEnabled', 'bgmVol', 'bgmTrack', 'bgmList', 'bgmLoop'];
           keys.forEach((k) => {
             if (parsed[k] !== undefined) allowed[k] = parsed[k];
           });
@@ -897,6 +938,11 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
       localStorage.removeItem(STORAGE_BOOT_OPERATOR);
       localStorage.removeItem(STORAGE_BOOT_UID);
       localStorage.removeItem(STORAGE_PERIODIC_PICKER);
+      localStorage.removeItem(STORAGE_BGM_ENABLED);
+      localStorage.removeItem(STORAGE_BGM_VOL);
+      localStorage.removeItem(STORAGE_BGM_TRACK);
+      localStorage.removeItem(STORAGE_BGM_LIST);
+      localStorage.removeItem(STORAGE_BGM_LOOP);
       const defTh = THEMES[DEFAULT_THEME_KEY] || {};
       const defMode = defTh.wallpaperVideo ? 'video' : 'image';
       applyTheme({
@@ -930,7 +976,12 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
         bootSfxFiles: { os: null, transition: null, scan: null, impact: null },
         bootOperatorName: 'OPERATOR',
         bootOperatorUid: 'AGY-0001',
-        periodicPicker: true
+        periodicPicker: true,
+        bgmEnabled: false,
+        bgmVol: 35,
+        bgmTrack: null,
+        bgmList: [],
+        bgmLoop: 'one'
       });
       syncModeButtons(defMode);
       if (bootToggle) bootToggle.checked = true;
@@ -1473,6 +1524,190 @@ window.__AGY_LAZY_STUDIO__ = function(ctx) {
 
     renderBootSfxSlots();
     renderBootVoiceSlots();
+
+    // ==================== BACKGROUND MUSIC (BGM) PANEL ====================
+    const bgmEnabledEl = container.querySelector('#agy-bgm-enabled');
+    const bgmPlayBtn = container.querySelector('#agy-bgm-play-btn');
+    const bgmUploadEl = container.querySelector('#agy-bgm-upload');
+    const bgmClearBtn = container.querySelector('#agy-bgm-clear-btn');
+    const bgmVolEl = container.querySelector('#agy-bgm-vol');
+    const bgmVolVal = container.querySelector('#agy-bgm-vol-val');
+    const bgmStatusEl = container.querySelector('#agy-bgm-status');
+    const bgmListEl = container.querySelector('#agy-bgm-list');
+
+    function syncBgmPlayLabel() {
+      if (!bgmPlayBtn) return;
+      const cur = getState();
+      const playing = Boolean(cur.bgmEnabled && window.__AGY_BGM_AUDIO__ && !window.__AGY_BGM_AUDIO__.paused);
+      bgmPlayBtn.textContent = playing ? '⏸ หยุดชั่วคราว' : '▶ เล่น';
+    }
+
+    function syncBgmLoopBtns(activeLoop) {
+      container.querySelectorAll('.agy-bgm-loop-btn').forEach((btn) => {
+        const isSel = btn.dataset.loop === activeLoop;
+        btn.style.background = isSel ? 'rgba(255,255,255,0.2)' : 'transparent';
+        btn.style.color = isSel ? '#ffffff' : '#a1a1aa';
+        btn.style.fontWeight = isSel ? '600' : '400';
+      });
+    }
+
+    function renderBgmList() {
+      if (!bgmListEl) return;
+      const cur = getState();
+      const list = Array.isArray(cur.bgmList) ? cur.bgmList : [];
+      const activeUrl = cur.bgmTrack && cur.bgmTrack.url ? cur.bgmTrack.url : '';
+      if (list.length === 0) {
+        bgmListEl.innerHTML = `<div style="font-size: 11.5px; color: #71717a; padding: 4px 2px;">ยังไม่ได้เลือกเพลง (ไม่บังคับ) — กด "เลือกไฟล์ MP3" เพื่อเพิ่มเพลงพื้นหลัง</div>`;
+        syncBgmPlayLabel();
+        return;
+      }
+      bgmListEl.innerHTML = list.map((item, idx) => {
+        const isAct = Boolean(activeUrl && isSameMediaUrl(activeUrl, item.url));
+        return `
+          <div class="agy-bgm-row" data-url="${escapeHtml(item.url)}" style="display: flex; align-items: center; gap: 8px; padding: 5px 9px; border-radius: 7px; cursor: pointer; border: 1px solid ${isAct ? mainTheme.primary : 'rgba(255,255,255,0.09)'}; background: ${isAct ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.025)'};">
+            <span style="font-size: 11px; color: ${isAct ? mainTheme.primary : '#93c5fd'}; min-width: 18px;">${isAct && cur.bgmEnabled ? '♪' : '#' + (idx + 1)}</span>
+            <span style="flex: 1; font-size: 11.5px; color: ${isAct ? '#ffffff' : '#d4d4d8'}; font-weight: ${isAct ? '600' : '400'}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
+            <button type="button" class="agy-bgm-del-btn" data-url="${escapeHtml(item.url)}" title="ลบเพลง" style="padding: 2px 6px; border-radius: 5px; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.28); color: #fca5a5; font-size: 10.5px; cursor: pointer;">✕</button>
+          </div>
+        `;
+      }).join('');
+
+      bgmListEl.querySelectorAll('.agy-bgm-row').forEach((row) => {
+        row.addEventListener('click', (ev) => {
+          if (ev.target && ev.target.closest('.agy-bgm-del-btn')) return;
+          const url = row.dataset.url || '';
+          const hit = (getState().bgmList || []).find((it) => isSameMediaUrl(it.url, url));
+          if (!hit) return;
+          window.__AGY_BGM_MANUAL_PAUSED__ = false;
+          applyTheme({ bgmTrack: { url: hit.url, name: hit.name }, bgmEnabled: true });
+          if (bgmEnabledEl) bgmEnabledEl.checked = true;
+          if (bgmStatusEl) bgmStatusEl.textContent = `กำลังเล่น: ${hit.name}`;
+          renderBgmList();
+        });
+      });
+
+      bgmListEl.querySelectorAll('.agy-bgm-del-btn').forEach((btn) => {
+        btn.addEventListener('click', async (ev) => {
+          ev.stopPropagation();
+          const url = btn.dataset.url || '';
+          if (!url) return;
+          const base = window.__AGY_MEDIA_BASE_URL__ ? String(window.__AGY_MEDIA_BASE_URL__).replace(/\/+$/, '') : '';
+          if (base && canonicalMediaKey(url).startsWith('user_media/')) {
+            try {
+              await fetch(`${base}/delete_media`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url })
+              });
+            } catch (e) {}
+          }
+          const curSt = getState();
+          const nextList = (curSt.bgmList || []).filter((it) => !isSameMediaUrl(it.url, url));
+          const patch = { bgmList: nextList };
+          if (curSt.bgmTrack && isSameMediaUrl(curSt.bgmTrack.url, url)) {
+            patch.bgmTrack = nextList[0] ? { url: nextList[0].url, name: nextList[0].name } : null;
+            if (!patch.bgmTrack) patch.bgmEnabled = false;
+          }
+          applyTheme(patch);
+          if (bgmEnabledEl && patch.bgmEnabled === false) bgmEnabledEl.checked = false;
+          if (bgmStatusEl) bgmStatusEl.textContent = 'ลบเพลงแล้ว';
+          renderBgmList();
+        });
+      });
+      syncBgmPlayLabel();
+    }
+
+    if (bgmEnabledEl) {
+      bgmEnabledEl.addEventListener('change', (e) => {
+        const on = e.target.checked;
+        window.__AGY_BGM_MANUAL_PAUSED__ = false;
+        const cur = getState();
+        const patch = { bgmEnabled: on };
+        if (on && (!cur.bgmTrack || !cur.bgmTrack.url) && cur.bgmList && cur.bgmList[0]) {
+          patch.bgmTrack = { url: cur.bgmList[0].url, name: cur.bgmList[0].name };
+        }
+        applyTheme(patch);
+        if (bgmStatusEl) bgmStatusEl.textContent = on && (!cur.bgmList || cur.bgmList.length === 0) ? 'กรุณากด "เลือกไฟล์ MP3" ก่อนครับ' : '';
+        renderBgmList();
+      });
+    }
+    if (bgmPlayBtn) {
+      bgmPlayBtn.addEventListener('click', () => {
+        const cur = getState();
+        if ((!cur.bgmTrack || !cur.bgmTrack.url) && (!cur.bgmList || cur.bgmList.length === 0)) {
+          if (bgmStatusEl) bgmStatusEl.textContent = 'ยังไม่มีไฟล์เพลง — กด "เลือกไฟล์ MP3" ก่อนครับ';
+          return;
+        }
+        if (typeof toggleBgmPlayPause === 'function') toggleBgmPlayPause();
+        if (bgmEnabledEl) bgmEnabledEl.checked = getState().bgmEnabled;
+        setTimeout(syncBgmPlayLabel, 60);
+      });
+    }
+    if (bgmClearBtn) {
+      bgmClearBtn.addEventListener('click', () => {
+        window.__AGY_BGM_MANUAL_PAUSED__ = false;
+        if (typeof stopBgmAudio === 'function') stopBgmAudio();
+        applyTheme({ bgmEnabled: false });
+        if (bgmEnabledEl) bgmEnabledEl.checked = false;
+        if (bgmStatusEl) bgmStatusEl.textContent = 'ปิดเพลงพื้นหลังแล้ว';
+        renderBgmList();
+      });
+    }
+    if (bgmVolEl) {
+      bgmVolEl.addEventListener('input', (e) => {
+        const v = parseInt(e.target.value, 10);
+        if (bgmVolVal) bgmVolVal.textContent = v + '%';
+        applyTheme({ bgmVol: v }, { debounceSave: true });
+      });
+    }
+    container.querySelectorAll('.agy-bgm-loop-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lp = btn.dataset.loop === 'all' ? 'all' : 'one';
+        applyTheme({ bgmLoop: lp });
+        syncBgmLoopBtns(lp);
+      });
+    });
+    if (bgmUploadEl) {
+      bgmUploadEl.addEventListener('change', async (e) => {
+        const files = Array.from((e.target && e.target.files) || []);
+        if (files.length === 0) return;
+        if (bgmStatusEl) bgmStatusEl.textContent = `กำลังโหลด ${files.length} เพลง...`;
+        const curList = Array.isArray(getState().bgmList) ? getState().bgmList.slice() : [];
+        let firstNew = null;
+        for (const file of files) {
+          const uploaded = await uploadMediaToServer(file, 'bgm_track.mp3');
+          let mediaUrl = uploaded && uploaded.url ? uploaded.url : '';
+          const displayName = file.name || (uploaded && uploaded.name) || 'Background Music';
+          if (!mediaUrl) {
+            mediaUrl = await new Promise((resolve) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result || ''));
+              reader.onerror = () => resolve('');
+              reader.readAsDataURL(file);
+            });
+          }
+          if (mediaUrl) {
+            const k = canonicalMediaKey(mediaUrl);
+            const idx = curList.findIndex((it) => canonicalMediaKey(it.url) === k);
+            const entry = { url: mediaUrl, name: displayName, addedAt: Date.now() };
+            if (idx >= 0) curList[idx] = entry;
+            else curList.unshift(entry);
+            if (!firstNew) firstNew = entry;
+          }
+        }
+        bgmUploadEl.value = '';
+        if (firstNew) {
+          window.__AGY_BGM_MANUAL_PAUSED__ = false;
+          applyTheme({ bgmList: curList, bgmTrack: { url: firstNew.url, name: firstNew.name }, bgmEnabled: true });
+          if (bgmEnabledEl) bgmEnabledEl.checked = true;
+          if (bgmStatusEl) bgmStatusEl.textContent = `เพิ่มเพลง "${firstNew.name}" และเริ่มเล่นแล้ว!`;
+        } else {
+          if (bgmStatusEl) bgmStatusEl.textContent = 'ไม่สามารถอ่านไฟล์เพลงที่เลือกได้!';
+        }
+        renderBgmList();
+      });
+    }
+    renderBgmList();
     if (greetingSaveBtn && greetingLinesEl) {
       greetingSaveBtn.addEventListener('click', () => {
         const lines = normalizeGreetingLines(greetingLinesEl.value.split(/\r?\n/));

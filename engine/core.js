@@ -79,6 +79,11 @@
   const STORAGE_BOOT_OPERATOR = 'agy_boot_operator_v3';
   const STORAGE_BOOT_UID = 'agy_boot_uid_v3';
   const STORAGE_PERIODIC_PICKER = 'agy_periodic_picker_v3';
+  const STORAGE_BGM_ENABLED = 'agy_bgm_enabled_v3';
+  const STORAGE_BGM_VOL = 'agy_bgm_vol_v3';
+  const STORAGE_BGM_TRACK = 'agy_bgm_track_v3';
+  const STORAGE_BGM_LIST = 'agy_bgm_list_v3';
+  const STORAGE_BGM_LOOP = 'agy_bgm_loop_v3';
   const GREETING_RX = /^(?:Hey\s+[^,]{1,40},\s+what\s+should\s+we\s+build\s+today\??|Good\s+to\s+see\s+you,\s+[^.]{1,40}\.\s+What'?s\s+next\??|What\s+(?:should|are)\s+we\s+build(?:ing)?\s+today\??|Welcome\s+back[,.!\s]+[^.!?]{0,40}(?:[.!?]\s*(?:Where\s+should\s+we\s+pick\s+up|What'?s\s+next|What\s+should\s+we\s+build)[^.!?]{0,40}[.!?]?)?|Where\s+should\s+we\s+pick\s+up\??|Ready\s+(?:to\s+build|when\s+you\s+are)[,.!\s]*.*)$/i;
 
   const CHECK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
@@ -440,6 +445,45 @@
     const periodicPicker = localStorage.getItem(STORAGE_PERIODIC_PICKER) !== null
       ? localStorage.getItem(STORAGE_PERIODIC_PICKER) !== 'false'
       : (init.periodicPicker !== undefined ? init.periodicPicker : true);
+    const bgmEnabled = localStorage.getItem(STORAGE_BGM_ENABLED) !== null
+      ? localStorage.getItem(STORAGE_BGM_ENABLED) === 'true'
+      : Boolean(init.bgmEnabled);
+    const rawBgmVol = localStorage.getItem(STORAGE_BGM_VOL) ?? init.bgmVol;
+    const bgmVol = rawBgmVol !== undefined && rawBgmVol !== null && rawBgmVol !== ''
+      ? Math.max(0, Math.min(100, parseInt(rawBgmVol, 10)))
+      : 35;
+    let bgmTrack = null;
+    try {
+      const rawBt = localStorage.getItem(STORAGE_BGM_TRACK);
+      const srcBt = rawBt ? JSON.parse(rawBt) : (init.bgmTrack || null);
+      if (typeof srcBt === 'string' && srcBt.trim()) {
+        bgmTrack = { url: srcBt.trim(), name: deriveMediaName(srcBt.trim(), 'Background Music') };
+      } else if (srcBt && typeof srcBt === 'object' && srcBt.url) {
+        bgmTrack = { url: String(srcBt.url), name: String(srcBt.name || deriveMediaName(srcBt.url, 'Background Music')) };
+      }
+    } catch (e) {}
+    let bgmList = [];
+    try {
+      const rawBl = localStorage.getItem(STORAGE_BGM_LIST);
+      const srcBl = rawBl ? JSON.parse(rawBl) : (Array.isArray(init.bgmList) ? init.bgmList : []);
+      if (Array.isArray(srcBl)) {
+        const seen = new Set();
+        srcBl.forEach((item) => {
+          const url = typeof item === 'string' ? item.trim() : (item && item.url ? String(item.url).trim() : '');
+          if (!url) return;
+          const k = canonicalMediaKey(url);
+          if (seen.has(k)) return;
+          seen.add(k);
+          bgmList.push({
+            url,
+            name: (item && item.name) ? String(item.name) : deriveMediaName(url, 'Track'),
+            addedAt: (item && item.addedAt) ? Number(item.addedAt) : Date.now()
+          });
+        });
+      }
+    } catch (e) {}
+    const rawBgmLoop = localStorage.getItem(STORAGE_BGM_LOOP) ?? init.bgmLoop;
+    const bgmLoop = rawBgmLoop === 'all' ? 'all' : 'one';
 
     const cached = {
       themeName, bubbleName, inputStyle, dimming, wpEnabled, wpMode,
@@ -449,7 +493,8 @@
       bootIntro, sketchReveal, tawaGreeting,
       bootSfxEnabled, bootSfxVol, bootSfxStyle, bootSfxGrit, bootSfxReverb,
       bootVoiceVol, bootVoiceMode, bootVoices, bootSfxFiles, bootOperatorName, bootOperatorUid,
-      periodicPicker
+      periodicPicker,
+      bgmEnabled, bgmVol, bgmTrack, bgmList, bgmLoop
     };
     window.__AGY_STATE_CACHE__ = cached;
     return cached;
@@ -1186,6 +1231,21 @@
       }
       if (overrides.periodicPicker !== undefined) {
         localStorage.setItem(STORAGE_PERIODIC_PICKER, String(st.periodicPicker));
+      }
+      if (overrides.bgmEnabled !== undefined) {
+        localStorage.setItem(STORAGE_BGM_ENABLED, String(st.bgmEnabled));
+      }
+      if (overrides.bgmVol !== undefined) {
+        localStorage.setItem(STORAGE_BGM_VOL, String(st.bgmVol));
+      }
+      if (overrides.bgmTrack !== undefined) {
+        localStorage.setItem(STORAGE_BGM_TRACK, JSON.stringify(st.bgmTrack));
+      }
+      if (overrides.bgmList !== undefined) {
+        localStorage.setItem(STORAGE_BGM_LIST, JSON.stringify(st.bgmList));
+      }
+      if (overrides.bgmLoop !== undefined) {
+        localStorage.setItem(STORAGE_BGM_LOOP, String(st.bgmLoop));
       }
     } catch (e) {}
     window.__AGY_STATE_CACHE__ = st;
@@ -1929,6 +1989,7 @@
     syncTitleBarOverlay(st);
     scheduleTitleBarSync(st);
     syncEmptyGreeting(st);
+    syncBgmAudio(st);
   }
 
   function syncTitleBarOverlay(stOverride) {
@@ -2588,6 +2649,7 @@
     syncMarkdownTableWrappers();
     syncEmptyGreeting();
     syncTaskCompletionVoice();
+    syncBgmDucking();
   }
 
   function scheduleTick(mutations) {
@@ -2622,6 +2684,138 @@
     }
   }
 
+  // ==================== BACKGROUND MUSIC (BGM) PLAYER ====================
+  function clearBgmUnlock() {
+    if (window.__AGY_BGM_UNLOCK_AC__) {
+      try { window.__AGY_BGM_UNLOCK_AC__.abort(); } catch (e) {}
+      window.__AGY_BGM_UNLOCK_AC__ = null;
+    }
+  }
+
+  function isBootOverlayVisible() {
+    const ov = document.getElementById('agy-boot-overlay');
+    return Boolean(ov && ov.style.display !== 'none' && !ov.classList.contains('done'));
+  }
+
+  function computeBgmVolume(st) {
+    const base = Math.max(0, Math.min(1, ((st && st.bgmVol !== undefined) ? st.bgmVol : 35) / 100));
+    return isBootOverlayVisible() ? base * 0.22 : base;
+  }
+
+  function syncBgmDucking() {
+    const a = window.__AGY_BGM_AUDIO__;
+    if (!a || a.paused) return;
+    try {
+      const target = computeBgmVolume(getState());
+      if (Math.abs(a.volume - target) > 0.015) a.volume = target;
+    } catch (e) {}
+  }
+
+  function stopBgmAudio() {
+    clearBgmUnlock();
+    const a = window.__AGY_BGM_AUDIO__;
+    window.__AGY_BGM_AUDIO__ = null;
+    window.__AGY_BGM_CUR_KEY__ = '';
+    if (a) {
+      try {
+        a.pause();
+        a.removeAttribute('src');
+        a.load();
+      } catch (e) {}
+    }
+  }
+
+  function syncBgmAudio(stOverride) {
+    const st = stOverride || getState();
+    const activeUrl = (st.bgmTrack && st.bgmTrack.url)
+      ? st.bgmTrack.url
+      : (Array.isArray(st.bgmList) && st.bgmList[0] && st.bgmList[0].url ? st.bgmList[0].url : '');
+    if (!st.bgmEnabled || !activeUrl) {
+      window.__AGY_BGM_MANUAL_PAUSED__ = false;
+      stopBgmAudio();
+      return;
+    }
+    const resolved = resolveMediaUrl(activeUrl);
+    if (!resolved) {
+      stopBgmAudio();
+      return;
+    }
+    const trackKey = canonicalMediaKey(activeUrl);
+    let audio = window.__AGY_BGM_AUDIO__;
+    const needNewTrack = !audio || window.__AGY_BGM_CUR_KEY__ !== trackKey;
+    if (needNewTrack) {
+      stopBgmAudio();
+      audio = new Audio(resolved);
+      audio.preload = 'auto';
+      audio.volume = computeBgmVolume(st);
+      audio.loop = (st.bgmLoop !== 'all') || !(Array.isArray(st.bgmList) && st.bgmList.length > 1);
+      audio.addEventListener('ended', () => {
+        const cur = getState();
+        if (!cur.bgmEnabled || cur.bgmLoop !== 'all' || !Array.isArray(cur.bgmList) || cur.bgmList.length <= 1) return;
+        const curKey = window.__AGY_BGM_CUR_KEY__;
+        const idx = cur.bgmList.findIndex((it) => canonicalMediaKey(it.url) === curKey);
+        const nextItem = cur.bgmList[(idx + 1) % cur.bgmList.length];
+        if (nextItem) {
+          window.__AGY_BGM_MANUAL_PAUSED__ = false;
+          applyTheme({ bgmTrack: { url: nextItem.url, name: nextItem.name } });
+        }
+      });
+      window.__AGY_BGM_AUDIO__ = audio;
+      window.__AGY_BGM_CUR_KEY__ = trackKey;
+    } else {
+      audio.volume = computeBgmVolume(st);
+      audio.loop = (st.bgmLoop !== 'all') || !(Array.isArray(st.bgmList) && st.bgmList.length > 1);
+    }
+
+    if (window.__AGY_BGM_MANUAL_PAUSED__) {
+      if (!audio.paused) {
+        try { audio.pause(); } catch (e) {}
+      }
+      return;
+    }
+    if (audio.paused) {
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          clearBgmUnlock();
+          const ac = new AbortController();
+          window.__AGY_BGM_UNLOCK_AC__ = ac;
+          const retry = () => {
+            clearBgmUnlock();
+            if (!window.__AGY_BGM_MANUAL_PAUSED__ && window.__AGY_BGM_AUDIO__ && getState().bgmEnabled) {
+              window.__AGY_BGM_AUDIO__.volume = computeBgmVolume(getState());
+              window.__AGY_BGM_AUDIO__.play().catch(() => {});
+            }
+          };
+          window.addEventListener('pointerdown', retry, { once: true, capture: true, signal: ac.signal });
+          window.addEventListener('keydown', retry, { once: true, capture: true, signal: ac.signal });
+        });
+      }
+    }
+  }
+
+  function toggleBgmPlayPause() {
+    const st = getState();
+    const activeUrl = (st.bgmTrack && st.bgmTrack.url)
+      ? st.bgmTrack.url
+      : (Array.isArray(st.bgmList) && st.bgmList[0] && st.bgmList[0].url ? st.bgmList[0].url : '');
+    if (!activeUrl) return false;
+    if (!st.bgmEnabled) {
+      window.__AGY_BGM_MANUAL_PAUSED__ = false;
+      applyTheme({ bgmEnabled: true });
+      return true;
+    }
+    const a = window.__AGY_BGM_AUDIO__;
+    if (a && !a.paused) {
+      window.__AGY_BGM_MANUAL_PAUSED__ = true;
+      try { a.pause(); } catch (e) {}
+      return false;
+    }
+    window.__AGY_BGM_MANUAL_PAUSED__ = false;
+    syncBgmAudio(st);
+    return true;
+  }
+
   window.__AGY_INTERNAL__ = {
     THEMES, BOOT_ASSETS, THEME_KEYS, DEFAULT_THEME_KEY,
     STORAGE_THEME, STORAGE_BUBBLE, STORAGE_INPUT, STORAGE_DIMMING,
@@ -2633,6 +2827,7 @@
     STORAGE_BOOT_SFX_ENABLED, STORAGE_BOOT_SFX_VOL, STORAGE_BOOT_SFX_STYLE,
     STORAGE_BOOT_SFX_GRIT, STORAGE_BOOT_SFX_REVERB, STORAGE_BOOT_VOICE_VOL,
     STORAGE_BOOT_VOICE_MODE, STORAGE_BOOT_VOICES, STORAGE_BOOT_SFX_FILES, STORAGE_BOOT_OPERATOR, STORAGE_BOOT_UID, STORAGE_PERIODIC_PICKER,
+    STORAGE_BGM_ENABLED, STORAGE_BGM_VOL, STORAGE_BGM_TRACK, STORAGE_BGM_LIST, STORAGE_BGM_LOOP,
     CHECK_SVG, INPUT_STYLES,
     escapeHtml, canonicalMediaKey, isSameMediaUrl, deriveMediaName,
     getMediaLibrary, upsertSavedMedia, removeSavedMediaFromStore,
@@ -2640,6 +2835,7 @@
     findActiveShell, clearRevealRaf, clearBootTimers, stopBootAudio,
     teardownBootOverlay, scheduleRevealWhenReady, applyTheme,
     syncEmptyGreeting, playOneShotTaskAudio, playRandomTaskVoice,
+    syncBgmAudio, toggleBgmPlayPause, stopBgmAudio,
     mountBootSequence, triggerSketchBloomReveal
   };
 
